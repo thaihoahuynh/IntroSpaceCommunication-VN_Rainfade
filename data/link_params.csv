@@ -1,0 +1,13 @@
+parameter,unit,C,Ku,Ka,source_C,source_Ku,source_Ka
+scenario,-,KB1 real,KB1 real,KB2 hypothetical,VINASAT-1 carries C band,VINASAT-1 carries Ku band,Assumed Ka payload co-located at 132E (VINASAT-1 has no Ka)
+f_down_GHz,GHz,3.65,11.7,20.0,VINASAT-1 extended C downlink 3.4-3.7 GHz (secondary source: satbeams/apsattv),"Lecture 10, Example 10.23 (Ku DTH budget); inside VINASAT-1 Ku downlink 10.95-11.70 GHz",Assumed typical Ka user downlink (17.7-20.2 GHz)
+sat_eirp_dBW,dBW,39.0,52.0,55.0,Assumed typical C-band beam EIRP,"Lecture 10, Example 10.23 (Ku DTH budget)",Assumed typical Ka HTS spot-beam EIRP
+dish_diameter_m,m,2.4,0.6,0.75,Assumed typical C-band TVRO dish,"Lecture 10, Example 10.23 (Ku DTH budget)",Assumed typical Ka user terminal
+antenna_efficiency,-,0.65,0.65,0.6,"Assumed, same as Ku","Lecture 10, Example 10.23 (Ku DTH budget)",Assumed
+t_sky_clear_K,K,35,50,70,Assumed clear-sky antenna temperature at C band,"Lecture 10, Example 10.23 (Ku DTH budget)",Assumed; higher sky noise at 20 GHz
+lnb_noise_figure_dB,dB,0.3,0.6,1.2,Assumed typical C-band LNB (~20 K),"Lecture 10, Example 10.23 (Ku DTH budget)",Assumed typical Ka LNB
+other_losses_dB,dB,0.5,0.8,1.0,Assumed atmosphere + pointing,"Lecture 10, Example 10.23 (Ku DTH budget) (atmosphere + pointing)",Assumed; higher gas absorption at 20 GHz
+symbol_rate_Mbaud,Mbaud,27.5,27.5,27.5,"Assumed, same as Ku for comparability","Lecture 10, Example 10.23 (Ku DTH budget)","Assumed, same as Ku for comparability"
+polarization_tilt_deg,deg,0,0,45,Linear H (worst case for rain); tilt varied in sensitivity study,Linear H (worst case for rain); tilt varied in sensitivity study,"Circular polarization, tau = 45 deg (ITU-R P.838-3)"
+t_medium_rain_K,K,280,280,280,"Lecture 10, Examples 10.18 and 10.24","Lecture 10, Examples 10.18 and 10.24","Lecture 10, Examples 10.18 and 10.24"
+implementation_margin_dB,dB,0.5,0.5,0.5,Assumed margin above ideal DVB-S2 Es/N0,Assumed margin above ideal DVB-S2 Es/N0,Assumed margin above ideal DVB-S2 Es/N0
