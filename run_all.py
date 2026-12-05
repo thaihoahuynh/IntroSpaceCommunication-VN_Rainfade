@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from vnrain import acm, geometry, io, maps, p618_rain
+from vnrain import acm, geometry, io, linkbudget, maps, p618_rain
 
 AVAILABILITY = {99.5: 0.5, 99.9: 0.1, 99.99: 0.01}   # availability (%) -> time percentage p (%)
 BANDS = ["C", "Ku", "Ka"]
@@ -122,8 +122,75 @@ def fig_attenuation_vs_p():
     plt.close(fig)
 
 
-def check_acm():
-    acm.best_modcod(8.0)
+P_GRID = np.logspace(-3, np.log10(5), 200)   # 0.001 % ... 5 % of an average year
+
+
+def link_vs_p(site_row, band, lp):
+    """Clear-sky budget and C/N(p) for one site and one band over P_GRID."""
+    par = {k: float(v) for k, v in lp.loc[band].items() if k != "scenario"}
+    b = linkbudget.clear_sky(par["sat_eirp_dBW"], par["f_down_GHz"], site_row["range_km"],
+                             par["dish_diameter_m"], par["antenna_efficiency"], par["t_sky_clear_K"],
+                             par["lnb_noise_figure_dB"], par["other_losses_dB"], par["symbol_rate_Mbaud"])
+    a = p618_rain.rain_attenuation(site_row["lat"], par["f_down_GHz"], site_row["elev_deg"],
+                                   site_row["hs_km"], site_row["hR_km"], site_row["R001_mmh"],
+                                   P_GRID, par["polarization_tilt_deg"])
+    cn = linkbudget.cn_in_rain_db(b["CN_dB"], a, b["Ts_K"], par["t_medium_rain_K"])
+    return b, cn, par
+
+
+def table_acm():
+    """Table 5.6 - clear-sky budget, ACM vs CCM annual throughput for every site and band."""
+    s = site_inputs()
+    lp = link_params()
+    rows, shares = [], []
+    for _, r in s.iterrows():
+        for band in BANDS:
+            b, cn, par = link_vs_p(r, band, lp)
+            st = acm.annual_statistics(P_GRID, cn, par["symbol_rate_Mbaud"],
+                                       par["implementation_margin_dB"], ccm_availability=99.9)
+            st5 = acm.annual_statistics(P_GRID, cn, par["symbol_rate_Mbaud"],
+                                        par["implementation_margin_dB"], ccm_availability=99.5)
+            rows.append(dict(site=r["name"], band=band, range_km=round(r["range_km"], 1),
+                             GT_dBK=round(b["GT_dBK"], 2), CN_clear_dB=round(b["CN_dB"], 2),
+                             CN_99_9_dB=round(float(np.interp(0.1, P_GRID, cn)), 2),
+                             clear_modcod=st["clear_modcod"], ccm_modcod_99_9=st["ccm_modcod"],
+                             acm_mean_Mbps=round(st["acm_mean_mbps"], 1),
+                             ccm_mean_Mbps=round(st["ccm_mean_mbps"], 1),
+                             acm_gain_vs_ccm99_9_pct=(round(st["acm_gain_pct"], 1)
+                                                     if np.isfinite(st["acm_gain_pct"]) else None),
+                             ccm_modcod_99_5=st5["ccm_modcod"],
+                             ccm99_5_mean_Mbps=round(st5["ccm_mean_mbps"], 1),
+                             acm_gain_vs_ccm99_5_pct=(round(st5["acm_gain_pct"], 1)
+                                                     if np.isfinite(st5["acm_gain_pct"]) else None),
+                             acm_availability_pct=round(100 - st["acm_outage_pct"], 3),
+                             acm_outage_pct=round(st["acm_outage_pct"], 4)))
+            for m, pct in st["time_share_pct"].items():
+                shares.append(dict(site=r["name"], band=band, modcod=m, time_pct=round(pct, 4)))
+    pd.DataFrame(rows).to_csv(io.OUT_TAB / "acm_summary.csv", index=False)
+    pd.DataFrame(shares).to_csv(io.OUT_TAB / "acm_modcod_time_share.csv", index=False)
+
+
+def fig_throughput_vs_p():
+    """Fig. 5.7 - ACM throughput available vs time percentage, HCMC, C/Ku/Ka."""
+    s = site_inputs().set_index("name")
+    lp = link_params()
+    r = s.loc["HCMC (IU campus)"]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    for band, color in zip(BANDS, ["tab:green", "tab:blue", "tab:red"]):
+        b, cn, par = link_vs_p(r, band, lp)
+        thr = acm.throughput_mbps(acm.best_modcod(cn, par["implementation_margin_dB"]),
+                                  par["symbol_rate_Mbaud"])
+        ax.semilogx(P_GRID, thr, color=color, drawstyle="steps-post", label=f"{band} (ACM)")
+    for pp in AVAILABILITY.values():
+        ax.axvline(pp, color="grey", lw=0.6, ls=":")
+    ax.set_xlabel("Time percentage p (%) of an average year")
+    ax.set_ylabel("Throughput still available (Mbit/s)")
+    ax.set_title("DVB-S2 ACM throughput, HCMC (IU campus), 27.5 Mbaud", fontsize=9)
+    ax.grid(alpha=0.3, which="both")
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(io.OUT_FIG / "fig5_7_acm_throughput_vs_p.png", dpi=200)
+    plt.close(fig)
 
 
 if __name__ == "__main__":
@@ -134,4 +201,5 @@ if __name__ == "__main__":
     step("Table R0.01 and hR from ITU maps (maps.py)", table_rain_inputs)
     step("Table fade margins 11 sites x 3 bands x 3 availabilities (p618_rain.py)", table_fade_margins)
     step("Fig 5.2 attenuation vs time percentage", fig_attenuation_vs_p)
-    step("DVB-S2 ACM (acm.py)", check_acm)
+    step("Table ACM vs CCM, all sites and bands (linkbudget.py, acm.py)", table_acm)
+    step("Fig 5.7 ACM throughput vs time percentage", fig_throughput_vs_p)
