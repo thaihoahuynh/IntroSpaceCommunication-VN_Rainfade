@@ -1,0 +1,5 @@
+factor,base_dB,low_dB,high_dB,swing_dB
+Elevation +5 / -5 deg,17.54,17.748,17.522,0.225
+Polarization tilt 90 deg (V) / 0 deg (H),17.54,17.127,17.967,0.84
+Rain height hR -0.5 / +0.5 km,17.54,16.432,18.59,2.158
+R0.01 -10 % / +25 % (tropical underestimate),17.54,16.403,20.151,3.748

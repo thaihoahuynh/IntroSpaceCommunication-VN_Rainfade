@@ -1,0 +1,10 @@
+nearest_site,station,site_match,nso_mean_mm,nso_min_mm,nso_max_mm,n_years,MT_annual_mm,R001_mmh,itu_over_nso
+Lao Cai,Tam Duong (Lai Chau),"proxy, different province",2493.1,1923.7,3002.6,7,1940.44,73.73,0.78
+Ha Noi,Ha Noi (Lang),same city,1885.73,1311.4,2620.4,7,1719.94,88.84,0.91
+Hai Phong,Bai Chay,"proxy, Quang Ninh",2139.8,1498.7,3270.8,7,1717.13,90.33,0.8
+Hue,Hue,same city,4061.86,1984.6,5247.9,7,2735.23,96.69,0.67
+Da Nang,Da Nang,same city,3014.91,2150.4,3947.1,7,2481.16,95.66,0.82
+Quy Nhon,Quy Nhon,same city,1991.56,1294.1,2470.2,7,1923.38,88.39,0.97
+Nha Trang,Nha Trang,same city,1399.57,955.5,1917.7,7,1464.1,77.95,1.05
+Da Lat,Da Lat,same city,2036.26,1680.5,2231.4,7,1744.96,80.4,0.86
+Ca Mau,Ca Mau,same city,2501.49,2130.2,2918.5,7,2332.04,103.72,0.93

@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from vnrain import acm, geometry, io, linkbudget, maps, p618_rain
+from vnrain import acm, geometry, io, linkbudget, maps, p618_rain, validate
 
 AVAILABILITY = {99.5: 0.5, 99.9: 0.1, 99.99: 0.01}   # availability (%) -> time percentage p (%)
 BANDS = ["C", "Ku", "Ka"]
@@ -193,6 +193,103 @@ def fig_throughput_vs_p():
     plt.close(fig)
 
 
+def table_validation_itur():
+    """Table 5.2 / Fig 5.1 - our P.618-14 vs ITU-Rpy 0.4.0 (P.618-13, P.837-7), all cases."""
+    s = site_inputs()
+    df = validate.itur_comparison(s, link_params(), BANDS, AVAILABILITY)
+    df.round(4).to_csv(io.OUT_TAB / "validation_itur.csv", index=False)
+    summ = df.groupby("band")[["diff_edition_dB", "diff_map_dB", "diff_defaults_dB", "diff_total_dB"]] \
+             .agg(lambda x: np.abs(x).max()).round(3)
+    summ.to_csv(io.OUT_TAB / "validation_itur_max_abs_diff.csv")
+    fig, ax = plt.subplots(figsize=(6, 4))
+    for band, color in zip(BANDS, ["tab:green", "tab:blue", "tab:red"]):
+        d = df[df["band"] == band]
+        ax.scatter(d["ours_dB"], d["itur_same_inputs_dB"] - d["ours_dB"], s=18, color=color,
+                   label=f"{band}: ITU-Rpy with our inputs")
+        ax.scatter(d["ours_dB"], d["itur_defaults_dB"] - d["ours_dB"], s=18, facecolors="none",
+                   edgecolors=color, label=f"{band}: ITU-Rpy defaults (hs from P.1511, tau = 45 deg)")
+    ax.axhline(0, color="k", lw=0.8)
+    ax.set_xscale("log")
+    ax.set_xlabel("Rain attenuation, vnrain (ITU-R P.618-14) (dB)")
+    ax.set_ylabel("ITU-Rpy 0.4.0 minus vnrain (dB)")
+    ax.set_title("Difference to ITU-Rpy: 11 sites x 3 bands x 3 availabilities", fontsize=9)
+    ax.grid(alpha=0.3, which="both"); ax.legend(fontsize=6.5)
+    fig.tight_layout(); fig.savefig(io.OUT_FIG / "fig5_1_ours_vs_itur.png", dpi=200); plt.close(fig)
+
+
+def table_lecture_example():
+    """Table 5.3 - Lecture 4 in-class Ka case: lecture method vs P.618-14, step by step."""
+    validate.lecture_example().round(3).to_csv(io.OUT_TAB / "validation_lecture_example.csv", index=False)
+
+
+def fig_nso_comparison():
+    """Fig 5.4 - ITU-R P.837-8 annual rainfall vs NSO station records (2019-2025)."""
+    s = site_inputs()
+    df = validate.nso_comparison(s).set_index("nearest_site").loc[
+        [n for n in s["name"] if n in set(validate.nso_comparison(s)["nearest_site"])]]
+    df.round(2).to_csv(io.OUT_TAB / "validation_nso.csv")
+    fig, ax = plt.subplots(figsize=(7, 4))
+    x = np.arange(len(df))
+    ax.errorbar(x - 0.1, df["nso_mean_mm"], yerr=[df["nso_mean_mm"] - df["nso_min_mm"],
+                df["nso_max_mm"] - df["nso_mean_mm"]], fmt="o", color="tab:blue", capsize=3,
+                label="NSO station, mean (min-max) 2019-2025")
+    ax.scatter(x + 0.1, df["MT_annual_mm"], marker="s", color="tab:red", label="ITU-R P.837-8 map (sum of MT)")
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"{n}\n({st})" if m != "same city" else n
+                        for n, st, m in zip(df.index, df["station"], df["site_match"])], fontsize=7, rotation=30)
+    ax.set_ylabel("Annual rainfall (mm)")
+    ax.grid(alpha=0.3); ax.legend(fontsize=8)
+    fig.tight_layout(); fig.savefig(io.OUT_FIG / "fig5_4_rainfall_itu_vs_nso.png", dpi=200); plt.close(fig)
+
+
+def fig_sensitivity():
+    """Fig 5.5 - tornado chart, HCMC, Ka band, 99.9 % availability."""
+    s = site_inputs().set_index("name").loc["HCMC (IU campus)"]
+    lp = link_params()
+    f = float(lp.loc["Ka", "f_down_GHz"])
+    r = s["R001_mmh"]
+    factors = {
+        "R0.01 -10 % / +25 % (tropical underestimate)": (dict(r001=0.9 * r), dict(r001=1.25 * r)),
+        "Rain height hR -0.5 / +0.5 km": (dict(hr=s["hR_km"] - 0.5), dict(hr=s["hR_km"] + 0.5)),
+        "Polarization tilt 90 deg (V) / 0 deg (H)": (dict(tau=90.0), dict(tau=0.0)),
+        "Elevation +5 / -5 deg": (dict(el=s["elev_deg"] + 5), dict(el=s["elev_deg"] - 5)),
+    }
+    df = validate.sensitivity(s, f, 45.0, 0.1, factors)
+    df.round(3).to_csv(io.OUT_TAB / "sensitivity_hcmc_ka_99_9.csv", index=False)
+    base = df["base_dB"].iloc[0]
+    fig, ax = plt.subplots(figsize=(7, 3))
+    for i, row in enumerate(df.itertuples()):
+        ax.barh(i, row.low_dB - base, left=base, color="tab:blue", alpha=0.7,
+                label="first setting" if i == 0 else None)
+        ax.barh(i, row.high_dB - base, left=base, color="tab:red", alpha=0.7,
+                label="second setting" if i == 0 else None)
+    ax.legend(fontsize=7, loc="lower right")
+    ax.axvline(base, color="k", lw=0.8)
+    ax.set_yticks(range(len(df))); ax.set_yticklabels(df["factor"], fontsize=8)
+    ax.set_xlabel("Ka-band (20 GHz) rain attenuation exceeded 0.1 % of the year (dB)")
+    ax.set_title(f"Sensitivity, HCMC (IU campus), base {base:.1f} dB (CP, tau = 45 deg)", fontsize=9)
+    ax.grid(alpha=0.3, axis="x")
+    fig.tight_layout(); fig.savefig(io.OUT_FIG / "fig5_5_sensitivity_tornado.png", dpi=200); plt.close(fig)
+
+
+def fig_margin_map():
+    """Fig 5.3 - Ka-band fade margin for 99.9 % availability at every site."""
+    s = site_inputs().set_index("name")
+    fm = pd.read_csv(io.OUT_TAB / "fade_margins.csv", index_col=0)
+    fig, ax = plt.subplots(figsize=(4.5, 6))
+    sc = ax.scatter(s["lon"], s["lat"], c=fm.loc[s.index, "Ka 99.9%"], cmap="viridis_r", s=90,
+                    edgecolors="k", linewidths=0.5)
+    offsets = {"Ha Noi": (-48, 4), "Hai Phong": (8, -2), "Da Lat": (-44, -10), "Nha Trang": (8, 0),
+               "Hue": (-36, 6)}
+    for n, r in s.iterrows():
+        ax.annotate(f"{n}\n{fm.loc[n, 'Ka 99.9%']:.1f} dB", (r["lon"], r["lat"]),
+                    xytext=offsets.get(n, (7, -4)), textcoords="offset points", fontsize=6.5)
+    fig.colorbar(sc, ax=ax, label="Ka (20 GHz) margin for 99.9 % (dB)", shrink=0.7)
+    ax.set_xlim(102, 113); ax.set_xlabel("Longitude (°E)"); ax.set_ylabel("Latitude (°N)")
+    ax.grid(alpha=0.3)
+    fig.tight_layout(); fig.savefig(io.OUT_FIG / "fig5_3_ka_margin_map.png", dpi=200); plt.close(fig)
+
+
 if __name__ == "__main__":
     io.OUT_FIG.mkdir(parents=True, exist_ok=True)
     io.OUT_TAB.mkdir(parents=True, exist_ok=True)
@@ -203,3 +300,8 @@ if __name__ == "__main__":
     step("Fig 5.2 attenuation vs time percentage", fig_attenuation_vs_p)
     step("Table ACM vs CCM, all sites and bands (linkbudget.py, acm.py)", table_acm)
     step("Fig 5.7 ACM throughput vs time percentage", fig_throughput_vs_p)
+    step("Fig 5.3 Ka margin map", fig_margin_map)
+    step("Table 5.3 Lecture 4 Ka example vs P.618-14 (roddy.py)", table_lecture_example)
+    step("Fig 5.4 ITU annual rainfall vs NSO stations", fig_nso_comparison)
+    step("Fig 5.5 sensitivity tornado (HCMC Ka 99.9 %)", fig_sensitivity)
+    step("Table 5.2 / Fig 5.1 validation vs ITU-Rpy 0.4.0 (validate.py)", table_validation_itur)

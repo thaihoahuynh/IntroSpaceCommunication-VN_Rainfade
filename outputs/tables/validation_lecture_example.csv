@@ -1,0 +1,7 @@
+case,method,gamma_dBkm,Ls_km,r,nu,L_eff_km,A001_dB
+20 GHz V,Lecture 4 slide,,5.53,0.891,,,46.0
+20 GHz V,Lecture method (our re-computation),9.321,5.543,0.89,,4.935,45.999
+20 GHz V,ITU-R P.618-14 (vnrain),9.931,5.543,0.651,1.032,3.723,36.968
+12 GHz CP,Lecture 4 slide,,5.53,0.891,,,23.0
+12 GHz CP,Lecture method (our re-computation),4.66,5.543,0.89,,4.935,22.995
+12 GHz CP,ITU-R P.618-14 (vnrain),4.865,5.543,0.69,0.736,2.819,13.712
