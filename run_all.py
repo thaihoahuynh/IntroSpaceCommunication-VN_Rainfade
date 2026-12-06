@@ -235,7 +235,7 @@ def fig_nso_comparison():
                 label="NSO station, mean (min-max) 2019-2025")
     ax.scatter(x + 0.1, df["MT_annual_mm"], marker="s", color="tab:red", label="ITU-R P.837-8 map (sum of MT)")
     ax.set_xticks(x)
-    ax.set_xticklabels([f"{n}\n({st})" if m != "same city" else n
+    ax.set_xticklabels([f"{n}\n({st.split(' (')[0]})" if m != "same city" else n
                         for n, st, m in zip(df.index, df["station"], df["site_match"])], fontsize=7, rotation=30)
     ax.set_ylabel("Annual rainfall (mm)")
     ax.grid(alpha=0.3); ax.legend(fontsize=8)
