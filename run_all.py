@@ -49,11 +49,12 @@ def fig_sites():
     basemap.draw_vietnam(ax)
     ax.scatter(sites["lon"], sites["lat"], s=28, color="tab:red", edgecolors="k",
                linewidths=0.5, zorder=3)
-    offsets = {"Ha Noi": (-34, 3), "Hai Phong": (6, 2), "Da Lat": (-30, -9), "Hue": (-24, 4),
-               "Can Tho": (-38, -3), "Ca Mau": (-36, -3), "HCMC (IU campus)": (6, -6)}
+    left = {"Ha Noi", "Hue", "Da Lat", "Can Tho", "Ca Mau"}   # label on the left of the dot
     for _, s in sites.iterrows():
-        ax.annotate(s["name"], (s["lon"], s["lat"]), xytext=offsets.get(s["name"], (6, -2)),
+        on_left = s["name"] in left
+        ax.annotate(s["name"], (s["lon"], s["lat"]), xytext=(-6 if on_left else 6, 0),
                     textcoords="offset points", fontsize=7, zorder=4,
+                    ha="right" if on_left else "left", va="center",
                     bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.7))
     ax.set_xlabel("Longitude (°E)")
     ax.set_ylabel("Latitude (°N)")
@@ -284,12 +285,13 @@ def fig_margin_map():
     basemap.draw_vietnam(ax)
     sc = ax.scatter(s["lon"], s["lat"], c=fm.loc[s.index, "Ka 99.9%"], cmap="viridis_r", s=70,
                     edgecolors="k", linewidths=0.5, zorder=3)
-    offsets = {"Ha Noi": (-44, 2), "Hai Phong": (7, -2), "Hue": (-32, 4), "Da Lat": (-38, -12),
-               "Can Tho": (-46, -6), "Ca Mau": (-44, -6), "HCMC (IU campus)": (7, -10)}
+    left = {"Ha Noi", "Hue", "Da Lat", "Can Tho", "Ca Mau"}   # label on the left of the dot
     for n, r in s.iterrows():
+        on_left = n in left
         ax.annotate(f"{n}\n{fm.loc[n, 'Ka 99.9%']:.1f} dB", (r["lon"], r["lat"]),
-                    xytext=offsets.get(n, (7, -4)), textcoords="offset points", fontsize=6.5,
-                    zorder=4, bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.7))
+                    xytext=(-8 if on_left else 8, 0), textcoords="offset points", fontsize=6.5,
+                    ha="right" if on_left else "left", va="center", zorder=4,
+                    bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.7))
     fig.colorbar(sc, ax=ax, label="Ka (20 GHz) margin for 99.9 % (dB)", shrink=0.6)
     ax.set_xlabel("Longitude (°E)"); ax.set_ylabel("Latitude (°N)")
     ax.grid(alpha=0.3, zorder=0)
