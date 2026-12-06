@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from vnrain import acm, geometry, io, linkbudget, maps, p618_rain, validate
+from vnrain import acm, basemap, geometry, io, linkbudget, maps, p618_rain, validate
 
 AVAILABILITY = {99.5: 0.5, 99.9: 0.1, 99.99: 0.01}   # availability (%) -> time percentage p (%)
 BANDS = ["C", "Ku", "Ka"]
@@ -43,20 +43,24 @@ def site_inputs():
 
 
 def fig_sites():
-    """Fig. 1.1 - the earth-station sites."""
+    """Fig. 1.1 - the earth-station sites on a map of Viet Nam (63 provinces, before 2025)."""
     sites = io.load_sites()
-    fig, ax = plt.subplots(figsize=(4, 6))
-    ax.scatter(sites["lon"], sites["lat"], s=25, color="tab:blue")
+    fig, ax = plt.subplots(figsize=(5.2, 6.4))
+    basemap.draw_vietnam(ax)
+    ax.scatter(sites["lon"], sites["lat"], s=28, color="tab:red", edgecolors="k",
+               linewidths=0.5, zorder=3)
+    offsets = {"Ha Noi": (-34, 3), "Hai Phong": (6, 2), "Da Lat": (-30, -9), "Hue": (-24, 4),
+               "Can Tho": (-38, -3), "Ca Mau": (-36, -3), "HCMC (IU campus)": (6, -6)}
     for _, s in sites.iterrows():
-        ax.annotate(s["name"], (s["lon"], s["lat"]), xytext=(4, 0),
-                    textcoords="offset points", fontsize=7, va="center")
+        ax.annotate(s["name"], (s["lon"], s["lat"]), xytext=offsets.get(s["name"], (6, -2)),
+                    textcoords="offset points", fontsize=7, zorder=4,
+                    bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.7))
     ax.set_xlabel("Longitude (°E)")
     ax.set_ylabel("Latitude (°N)")
-    ax.set_title("Earth-station sites")
-    ax.set_xlim(102, 112)
-    ax.grid(alpha=0.3)
+    ax.set_title("Earth-station sites", fontsize=10)
+    ax.grid(alpha=0.3, zorder=0)
     fig.tight_layout()
-    fig.savefig(io.OUT_FIG / "fig1_1_sites.png", dpi=200)
+    fig.savefig(io.OUT_FIG / "fig1_1_sites.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -273,21 +277,23 @@ def fig_sensitivity():
 
 
 def fig_margin_map():
-    """Fig 5.3 - Ka-band fade margin for 99.9 % availability at every site."""
+    """Fig 5.3 - Ka-band fade margin for 99.9 % availability on a map of Viet Nam."""
     s = site_inputs().set_index("name")
     fm = pd.read_csv(io.OUT_TAB / "fade_margins.csv", index_col=0)
-    fig, ax = plt.subplots(figsize=(4.5, 6))
-    sc = ax.scatter(s["lon"], s["lat"], c=fm.loc[s.index, "Ka 99.9%"], cmap="viridis_r", s=90,
-                    edgecolors="k", linewidths=0.5)
-    offsets = {"Ha Noi": (-48, 4), "Hai Phong": (8, -2), "Da Lat": (-44, -10), "Nha Trang": (8, 0),
-               "Hue": (-36, 6)}
+    fig, ax = plt.subplots(figsize=(5.6, 6.4))
+    basemap.draw_vietnam(ax)
+    sc = ax.scatter(s["lon"], s["lat"], c=fm.loc[s.index, "Ka 99.9%"], cmap="viridis_r", s=70,
+                    edgecolors="k", linewidths=0.5, zorder=3)
+    offsets = {"Ha Noi": (-44, 2), "Hai Phong": (7, -2), "Hue": (-32, 4), "Da Lat": (-38, -12),
+               "Can Tho": (-46, -6), "Ca Mau": (-44, -6), "HCMC (IU campus)": (7, -10)}
     for n, r in s.iterrows():
         ax.annotate(f"{n}\n{fm.loc[n, 'Ka 99.9%']:.1f} dB", (r["lon"], r["lat"]),
-                    xytext=offsets.get(n, (7, -4)), textcoords="offset points", fontsize=6.5)
-    fig.colorbar(sc, ax=ax, label="Ka (20 GHz) margin for 99.9 % (dB)", shrink=0.7)
-    ax.set_xlim(102, 113); ax.set_xlabel("Longitude (°E)"); ax.set_ylabel("Latitude (°N)")
-    ax.grid(alpha=0.3)
-    fig.tight_layout(); fig.savefig(io.OUT_FIG / "fig5_3_ka_margin_map.png", dpi=200); plt.close(fig)
+                    xytext=offsets.get(n, (7, -4)), textcoords="offset points", fontsize=6.5,
+                    zorder=4, bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.7))
+    fig.colorbar(sc, ax=ax, label="Ka (20 GHz) margin for 99.9 % (dB)", shrink=0.6)
+    ax.set_xlabel("Longitude (°E)"); ax.set_ylabel("Latitude (°N)")
+    ax.grid(alpha=0.3, zorder=0)
+    fig.tight_layout(); fig.savefig(io.OUT_FIG / "fig5_3_ka_margin_map.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
 
 if __name__ == "__main__":

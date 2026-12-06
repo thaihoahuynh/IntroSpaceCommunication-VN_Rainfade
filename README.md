@@ -36,7 +36,8 @@ The first `run_all.py` run reads the maps from the ZIP files and caches them in 
 | `data/p838_*.csv` | ITU-R P.838-3 coefficients (Tables 1-5) |
 | `data/dvbs2_modcod.csv` | DVB-S2 MODCOD thresholds, ETSI EN 302 307-1 Table 13 |
 | `data/link_params.csv` | Downlink parameters for C, Ku and Ka band |
-| `vnrain/` | Python package: `geometry`, `maps`, `p838`, `p618_rain`, `roddy`, `linkbudget`, `acm`, `validate` |
+| `data/geo/` | Base map for Fig. 1.1 and 5.3: Natural Earth (public domain) 63 provinces of Viet Nam before the 2025 merger, and neighbouring countries |
+| `vnrain/` | Python package: `basemap`, `geometry`, `maps`, `p838`, `p618_rain`, `roddy`, `linkbudget`, `acm`, `validate` |
 | `tests/` | Automatic tests (ITU-R ValEx, P.838-3 Table 5, Lecture 3/4/10 examples) |
 | `scripts/fetch_data.py` | Download + provenance script |
 | `run_all.py` | Produces all tables and figures of the report |
